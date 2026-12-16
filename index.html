@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detectives de fotos: ¿Real o montaje?</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --accent: #047857;
+      --warn-bg: #fef3c7;
+      --warn-border: #b45309;
+      --ok-bg: #d1fae5;
+      --ok-border: #047857;
+      --err-bg: #fee2e2;
+      --err-border: #b91c1c;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Verdana, sans-serif;
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      text-align: left;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    header {
+      background: var(--primary-dark);
+      color: #ffffff;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    header h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.45rem;
+      line-height: 1.3;
+    }
+    .subtitle {
+      margin: 0;
+      font-size: 1rem;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: bold;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      text-align: left;
+    }
+    button:focus-visible {
+      outline: 4px solid #f59e0b;
+      outline-offset: 2px;
+    }
+    .btn-audio {
+      background: #0f766e;
+      color: #ffffff;
+    }
+    .btn-stop {
+      background: #475569;
+      color: #ffffff;
+    }
+    .btn-glossary {
+      background: #ffffff;
+      color: var(--primary-dark);
+      border-color: var(--primary-dark);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      text-align: center;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-option {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      background: #ffffff;
+      color: var(--text);
+      border: 2px solid var(--primary);
+    }
+    .btn-option:hover { background: #eff6ff; }
+    .btn-clue {
+      display: block;
+      width: 100%;
+      margin: 8px 0;
+      background: #eff6ff;
+      color: var(--primary-dark);
+      border: 2px solid var(--primary);
+    }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .progress {
+      font-weight: bold;
+      color: var(--primary-dark);
+      margin-bottom: 12px;
+    }
+    .svg-box {
+      background: #e2e8f0;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      padding: 10px;
+      margin: 14px 0;
+      text-align: center;
+    }
+    .svg-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .chat-bubble {
+      background: var(--warn-bg);
+      border-left: 6px solid var(--warn-border);
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin: 12px 0;
+    }
+    .clue-content {
+      display: none;
+      background: #f8fafc;
+      border-left: 5px solid var(--primary);
+      padding: 10px 14px;
+      margin: -4px 0 12px 0;
+      border-radius: 0 8px 8px 0;
+    }
+    .clue-content.open { display: block; }
+    .feedback {
+      display: none;
+      padding: 14px;
+      border-radius: 10px;
+      margin-top: 14px;
+      border: 2px solid transparent;
+    }
+    .feedback.ok {
+      display: block;
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+    .feedback.err {
+      display: block;
+      background: var(--err-bg);
+      border-color: var(--err-border);
+    }
+    .rule-box {
+      background: #1e3a8a;
+      color: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      margin: 16px 0;
+      font-size: 1.25rem;
+      font-weight: bold;
+    }
+    .glossary-box {
+      display: none;
+      background: #ffffff;
+      border: 2px solid var(--primary-dark);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .glossary-box.open { display: block; }
+    .nav-row {
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    footer {
+      font-size: 0.9rem;
+      color: #334155;
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Detectives de fotos: ¿Real o montaje?</h1>
+      <p class="subtitle">Sesión 4 · 5.º de Primaria (Granada) y 6.º de EGB (Guayaquil)</p>
+    </header>
+
+    <div class="toolbar" role="region" aria-label="Herramientas de ayuda">
+      <button type="button" class="btn-audio" onclick="readCurrentScreen()">🔊 Escuchar esta pantalla</button>
+      <button type="button" class="btn-stop" onclick="stopAudio()">⏹ Parar audio</button>
+      <button type="button" class="btn-glossary" onclick="toggleGlossary()">📖 Glosario fácil</button>
+    </div>
+
+    <div id="audio-status" aria-live="polite" style="margin-bottom:10px; font-size:0.95rem; color:#0f766e;"></div>
+
+    <section id="glossary" class="glossary-box" aria-label="Glosario en Lectura Fácil">
+      <h2 style="margin-top:0;">Palabras importantes</h2>
+      <ul>
+        <li><strong>Montaje:</strong> foto falsa hecha pegando partes de otras fotos.</li>
+        <li><strong>Imagen de IA:</strong> dibujo o foto creada por un programa de ordenador.</li>
+        <li><strong>Lectura lateral:</strong> salir de la foto y buscar pistas en otros sitios fiables.</li>
+        <li><strong>Fuente fiable:</strong> medio oficial o experto que comprueba los datos antes de publicar.</li>
+      </ul>
+      <button type="button" class="btn-glossary" onclick="toggleGlossary()">Cerrar glosario</button>
+    </section>
+
+    <!-- PANTALLA 0: INICIO -->
+    <main>
+      <section id="screen-0" class="card screen active">
+        <p class="progress">Inicio · Antes de empezar</p>
+        <h2 tabindex="-1" data-read>¡Bienvenido y bienvenida al equipo detective!</h2>
+        <p data-read>Hoy vas a resolver 3 misiones sobre fotos sorprendentes que llegan por chat.</p>
+        <p data-read>No tienes que escribir tu nombre ni dar ningún dato personal.</p>
+        <p data-read>En cada misión, sal de la foto y abre las 3 pistas antes de decidir:</p>
+        <ol data-read>
+          <li>¿Quién hizo esta foto de verdad?</li>
+          <li>¿Lo cuentan también otros sitios fiables?</li>
+          <li>¿Solo busca sorprenderme para que la reenvíe sin pensar?</li>
+        </ol>
+        <div class="nav-row">
+          <button type="button" class="btn-primary" onclick="goToScreen(1)">Empezar Misión 1 →</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA 1: MISIÓN 1 (TIBURÓN 2011) -->
+      <section id="screen-1" class="card screen">
+        <p class="progress">Misión 1 de 3 · Bulo real desmentido</p>
+        <h2 tabindex="-1" data-read>Misión 1: El tiburón en la autopista inundada</h2>
+        <div class="svg-box">
+          <svg viewBox="0 0 420 190" role="img" aria-label="Ilustración de una calle inundada con coches y una aleta de tiburón pegada en el agua">
+            <rect width="420" height="75" fill="#94a3b8"/>
+            <rect y="75" width="420" height="115" fill="#38bdf8"/>
+            <rect x="25" y="45" width="90" height="40" rx="8" fill="#ef4444"/>
+            <rect x="42" y="53" width="45" height="16" fill="#e2e8f0"/>
+            <rect x="295" y="48" width="95" height="37" rx="8" fill="#facc15"/>
+            <rect x="315" y="55" width="45" height="15" fill="#e2e8f0"/>
+            <path d="M165 145 Q205 110 250 145 Q210 158 165 145 Z" fill="#475569"/>
+            <polygon points="198,125 215,92 225,127" fill="#334155"/>
+            <path d="M120 165 Q160 155 200 165 T280 165 T360 165" stroke="#ffffff" stroke-width="3" fill="none"/>
+            <text x="14" y="25" font-size="14" font-family="Arial" fill="#0f172a" font-weight="bold">Ilustración del montaje (2011)</text>
+          </svg>
+        </div>
+        <div class="chat-bubble" data-read>
+          <strong>Mensaje del chat familiar:</strong> «¡Mira qué miedo tras la lluvia de ayer! Esta foto tiene más de 5.000 me gusta.»
+        </div>
+        <p data-read><strong>Paso 1:</strong> Pulsa las 3 pistas para practicar la lectura lateral (mirar fuera de la foto).</p>
+
+        <button type="button" class="btn-clue" aria-expanded="false" onclick="toggleClue(this, 'm1-c1')">🔎 Pista 1: ¿Quién hizo esta foto de verdad?</button>
+        <div id="m1-c1" class="clue-content" data-read>La aleta del tiburón se recortó de una foto del año 2005 en el mar y se pegó sobre una calle inundada en 2011.</div>
+
+        <button type="button" class="btn-clue" aria-expanded="false" onclick="toggleClue(this, 'm1-c2')">📰 Pista 2: ¿Lo cuentan otros sitios fiables?</button>
+        <div id="m1-c2" class="clue-content" data-read>Ningún servicio de emergencia ni periódico oficial de Granada ni de Guayaquil informa de tiburones en la calle. Los verificadores ya la desmintieron muchas veces.</div>
+
+        <button type="button" class="btn-clue" aria-expanded="false" onclick="toggleClue(this, 'm1-c3')">⚠️ Pista 3: ¿Solo busca sorprenderme?</button>
+        <div id="m1-c3" class="clue-content" data-read>Sí. Usa el miedo y los «muchos me gusta» para que la reenvíes rápido sin comprobarla.</div>
+
+        <p data-read><strong>Paso 2:</strong> ¿Qué decides hacer?</p>
+        <button type="button" class="btn-option" onclick="answerMission(1, false)">A) La creo y la reenvío porque tiene 5.000 «me gusta».</button>
+        <button type="button" class="btn-option" onclick="answerMission(1, true)">B) Es un montaje antiguo. Paro y no la comparto.</button>
+
+        <div id="fb-1" class="feedback" aria-live="polite"></div>
+        <div class="nav-row">
+          <button type="button" id="next-1" class="btn-primary hidden" onclick="goToScreen(2)">Ir a Misión 2 →</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA 2: MISIÓN 2 (EJEMPLO INVENTADO DE IA) -->
+      <section id="screen-2" class="card screen">
+        <p class="progress">Misión 2 de 3 · Ejemplo inventado de imagen con IA</p>
+        <h2 tabindex="-1" data-read>Misión 2: El oso gigante en el parque del barrio</h2>
+        <div class="svg-box">
+          <svg viewBox="0 0 420 190" role="img" aria-label="Ilustración inventada de un oso enorme con un cartel de letras sin sentido en un parque">
+            <rect width="420" height="120" fill="#bae6fd"/>
+            <rect y="120" width="420" height="70" fill="#86efac"/>
+            <rect x="40" y="95" width="75" height="25" fill="#92400e"/>
+            <circle cx="215" cy="95" r="46" fill="#78350f"/>
+            <circle cx="215" cy="52" r="24" fill="#78350f"/>
+            <circle cx="195" cy="36" r="8" fill="#78350f"/>
+            <circle cx="235" cy="36" r="8" fill="#78350f"/>
+            <rect x="305" y="75" width="85" height="36" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+            <text x="313" y="98" font-size="13" font-family="Arial" fill="#1e293b">P#RQ?3 Z9</text>
+            <text x="14" y="25" font-size="14" font-family="Arial" fill="#0f172a" font-weight="bold">Ejemplo inventado (imagen de IA)</text>
+          </svg>
+        </div>
+        <div class="chat-bubble" data-read>
+          <strong>Mensaje del chat familiar:</strong> «Me la mandó la mamá de un compañero. Dice que apareció un oso gigante en el parque.»
+        </div>
+        <p data-read><strong>Paso 1:</strong> Abre las 3 pistas externas antes de contestar.</p>
+
+        <button type="button" class="btn-clue" aria-expanded="false" onclick="toggleClue(this, 'm2-c1')">🔎 Pista 1: ¿Quién hizo esta foto de verdad?</button>
+        <div id="m2-c1" class="clue-content" data-read>No tiene autor conocido. Además, el cartel del parque tiene letras raras sin sentido, algo muy común en fotos creadas con IA.</div>
+
+        <button type="button" class="btn-clue" aria-expanded="false" onclick="toggleClue(this, 'm2-c2')">📰 Pista 2: ¿Lo cuentan otros sitios fiables?</button>
+        <div id="m2-c2" class="clue-content" data-read>No aparece en ninguna noticia oficial ni en avisos del ayuntamiento o la policía local.</div>
+
+        <button type="button" class="btn-clue" aria-expanded="false" onclick="toggleClue(this, 'm2-c3')">⚠️ Pista 3: ¿Solo busca sorprenderme?</button>
+        <div id="m2-c3" class="clue-content" data-read>Sí. Quien la reenvía es una persona cercana, pero pudo engañarse también porque la imagen es muy llamativa.</div>
+
+        <p data-read><strong>Paso 2:</strong> ¿Qué decides hacer?</p>
+        <button type="button" class="btn-option" onclick="answerMission(2, false)">A) Es verdad seguro porque la mandó una persona conocida.</button>
+        <button type="button" class="btn-option" onclick="answerMission(2, true)">B) No hay fuentes fiables y parece creada con IA. No la comparto.</button>
+
+        <div id="fb-2" class="feedback" aria-live="polite"></div>
+        <div class="nav-row">
+          <button type="button" id="next-2" class="btn-primary hidden" onclick="goToScreen(3)">Ir a Misión 3 →</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA 3: MISIÓN 3 (AVISO OFICIAL VERIFICABLE) -->
+      <section id="screen-3" class="card screen">
+        <p class="progress">Misión 3 de 3 · Información real comprobada</p>
+        <h2 tabindex="-1" data-read>Misión 3: Aviso por lluvia fuerte en la ciudad</h2>
+        <div class="svg-box">
+          <svg viewBox="0 0 420 190" role="img" aria-label="Ilustración de un aviso oficial meteorológico con nube, gotas de lluvia y sello de verificación">
+            <rect width="420" height="190" fill="#e0f2fe"/>
+            <ellipse cx="145" cy="78" rx="58" ry="30" fill="#64748b"/>
+            <ellipse cx="185" cy="70" rx="45" ry="26" fill="#475569"/>
+            <line x1="125" y1="118" x2="115" y2="145" stroke="#0284c7" stroke-width="5"/>
+            <line x1="160" y1="118" x2="150" y2="145" stroke="#0284c7" stroke-width="5"/>
+            <line x1="195" y1="118" x2="185" y2="145" stroke="#0284c7" stroke-width="5"/>
+            <rect x="245" y="45" width="145" height="95" rx="10" fill="#ffffff" stroke="#047857" stroke-width="3"/>
+            <text x="260" y="75" font-size="14" font-family="Arial" fill="#047857" font-weight="bold">AVISO OFICIAL</text>
+            <text x="260" y="100" font-size="13" font-family="Arial" fill="#1e293b">Lluvia intensa</text>
+            <text x="260" y="122" font-size="13" font-family="Arial" fill="#1e293b">Llevar paraguas</text>
+          </svg>
+        </div>
+        <div class="chat-bubble" data-read>
+          <strong>Mensaje del chat familiar:</strong> «Mañana se esperan lluvias fuertes por la tarde. Llevad impermeable al colegio.»
+        </div>
+        <p data-read><strong>Paso 1:</strong> Abre las 3 pistas para comprobar si esta información es fiable.</p>
+
+        <button type="button" class="btn-clue" aria-expanded="false" onclick="toggleClue(this, 'm3-c1')">🔎 Pista 1: ¿Quién hizo este aviso de verdad?</button>
+        <div id="m3-c1" class="clue-content" data-read>Lo publica la agencia oficial de meteorología con fecha, hora y firma institucional.</div>
+
+        <button type="button" class="btn-clue" aria-expanded="false" onclick="toggleClue(this, 'm3-c2')">📰 Pista 2: ¿Lo cuentan otros sitios fiables?</button>
+        <div id="m3-c2" class="clue-content" data-read>Sí. Lo confirman la radio pública, los periódicos locales y el aviso oficial del colegio.</div>
+
+        <button type="button" class="btn-clue" aria-expanded="false" onclick="toggleClue(this, 'm3-c3')">⚠️ Pista 3: ¿Solo busca sorprenderme?</button>
+        <div id="m3-c3" class="clue-content" data-read>No. Informa con calma para ayudar a las familias a prepararse.</div>
+
+        <p data-read><strong>Paso 2:</strong> ¿Qué decides hacer?</p>
+        <button type="button" class="btn-option" onclick="answerMission(3, true)">A) Está confirmado por sitios fiables. Es información útil y real.</button>
+        <button type="button" class="btn-option" onclick="answerMission(3, false)">B) Todas las imágenes de lluvia son falsas. La ignoro sin comprobar.</button>
+
+        <div id="fb-3" class="feedback" aria-live="polite"></div>
+        <div class="nav-row">
+          <button type="button" id="next-3" class="btn-primary hidden" onclick="goToScreen(4)">Ver mi resultado y la regla final →</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA 4: CIERRE Y REGLA BREVE -->
+      <section id="screen-4" class="card screen">
+        <p class="progress">¡Misiones terminadas!</p>
+        <h2 tabindex="-1" data-read>¡Buen trabajo, detective de fotos!</h2>
+        <p id="score-text" data-read></p>
+        <p data-read>Recuerda siempre nuestra regla de oro antes de reenviar cualquier foto en un chat:</p>
+        <div class="rule-box" data-read>
+          «Para, mira fuera y no compartas si dudas.»
+        </div>
+        <p data-read>Ahora ya puedes contar esta regla a tu familia y ayudar a crear la Miniguía antifotos falsas.</p>
+        <div class="nav-row">
+          <button type="button" class="btn-primary" onclick="restartActivity()">Volver a empezar</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p><strong>Recurso Educativo Abierto (Versión 1):</strong> Equipo 13 · Proyecto INTERCOIL (UGR – UBE). Funciona sin conexión y no recoge datos personales.</p>
+      <p><strong>Licencia:</strong> Creative Commons Reconocimiento-CompartirIgual 4.0 Internacional (<strong>CC BY-SA 4.0</strong>).</p>
+    </footer>
+  </div>
+
+  <script>
+    let currentScreen = 0;
+    const missionSolved = { 1: false, 2: false, 3: false };
+    const missionFirstTryCorrect = { 1: null, 2: null, 3: null };
+
+    function goToScreen(num) {
+      stopAudio();
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + num);
+      target.classList.add('active');
+      currentScreen = num;
+      if (num === 4) {
+        const total = Object.values(missionFirstTryCorrect).filter(v => v === true).length;
+        document.getElementById('score-text').textContent =
+          'Has completado las 3 misiones de lectura lateral (aciertos a la primera: ' + total + ' de 3).';
+      }
+      const heading = target.querySelector('h2');
+      if (heading) heading.focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleGlossary() {
+      document.getElementById('glossary').classList.toggle('open');
+    }
+
+    function toggleClue(btn, clueId) {
+      const box = document.getElementById(clueId);
+      const isOpen = box.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    function answerMission(mission, isCorrect) {
+      if (missionFirstTryCorrect[mission] === null) {
+        missionFirstTryCorrect[mission] = isCorrect;
+      }
+      const fb = document.getElementById('fb-' + mission);
+      const nextBtn = document.getElementById('next-' + mission);
+
+      const messages = {
+        1: {
+          ok: '¡Correcto! Muchos «me gusta» no prueban que una foto sea real. Al mirar fuera viste que era un montaje de 2011.',
+          err: 'Cuidado: tener muchos «me gusta» no hace verdadera una foto. Abre las 3 pistas de lectura lateral y prueba otra vez.'
+        },
+        2: {
+          ok: '¡Correcto! Aunque la mande alguien cercano, también puede equivocarse. Sin fuentes fiables y con pistas de IA, mejor no compartir.',
+          err: 'Cuidado: confiar en quien reenvía el mensaje no basta. Abre las 3 pistas y vuelve a intentarlo.'
+        },
+        3: {
+          ok: '¡Correcto! La lectura lateral sirve tanto para detectar fotos falsas como para confirmar avisos reales en sitios fiables.',
+          err: 'Recuerda: no todo es falso. Si miras fuera y lo confirman fuentes oficiales, sí es información fiable. Inténtalo de nuevo.'
+        }
+      };
+
+      fb.className = 'feedback ' + (isCorrect ? 'ok' : 'err');
+      fb.textContent = isCorrect ? messages[mission].ok : messages[mission].err;
+      if (isCorrect) {
+        missionSolved[mission] = true;
+        nextBtn.classList.remove('hidden');
+      }
+    }
+
+    function readCurrentScreen() {
+      const status = document.getElementById('audio-status');
+      if (!('speechSynthesis' in window)) {
+        status.textContent = 'Tu navegador no tiene lectura en voz alta disponible.';
+        return;
+      }
+      stopAudio();
+      const active = document.getElementById('screen-' + currentScreen);
+      const blocks = active.querySelectorAll('[data-read], .feedback.ok, .feedback.err');
+      let text = '';
+      blocks.forEach(el => {
+        if (el.classList.contains('clue-content') && !el.classList.contains('open')) return;
+        text += el.textContent.trim() + '. ';
+      });
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'es-ES';
+      utterance.rate = 0.92;
+      utterance.onstart = () => { status.textContent = 'Leyendo en voz alta...'; };
+      utterance.onend = () => { status.textContent = ''; };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function stopAudio() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      document.getElementById('audio-status').textContent = '';
+    }
+
+    function restartActivity() {
+      stopAudio();
+      for (let i = 1; i <= 3; i++) {
+        missionSolved[i] = false;
+        missionFirstTryCorrect[i] = null;
+        const fb = document.getElementById('fb-' + i);
+        fb.className = 'feedback';
+        fb.textContent = '';
+        document.getElementById('next-' + i).classList.add('hidden');
+      }
+      document.querySelectorAll('.clue-content').forEach(c => c.classList.remove('open'));
+      document.querySelectorAll('.btn-clue').forEach(b => b.setAttribute('aria-expanded', 'false'));
+      goToScreen(0);
+    }
+  </script>
+</body>
+</html>
